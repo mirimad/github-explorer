@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚀 LIVE GITHUB DASHBOARD - Multi-User Explorer</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @keyframes neonGlow {
+            0%, 100% { filter: drop-shadow(0 0 5px #ff00ff) drop-shadow(0 0 10px #ff00ff) drop-shadow(0 0 15px #ff00ff); }
+            50% { filter: drop-shadow(0 0 10px #00ffff) drop-shadow(0 0 20px #00ffff) drop-shadow(0 0 30px #00ffff); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes loading {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(-45deg, #ff00ff, #00ffff, #ff4500, #8a2be2, #00ff00, #ff1493);
+            background-size: 400% 400%;
+            animation: rainbow 8s ease infinite;
+            min-height: 100vh;
+            color: #fff;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 9999;
+        }
+
+        .loading-spinner {
+            width: 80px;
+            height: 80px;
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-top: 4px solid #ff00ff;
+            border-radius: 50%;
+            animation: loading 1s linear infinite;
+            margin-bottom: 2rem;
+        }
+
+        .loading-text {
+            font-size: 1.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .navigation {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+        }
+
+        .back-button {
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            border: none;
+            border-radius: 15px;
+            padding: 1rem 1.5rem;
+            color: white;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.5);
+        }
+
+        .back-button:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.8);
+        }
+
+        .dashboard-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+            padding-top: 4rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 3rem;
+            color: white;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .header h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500, #8a2be2);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: rainbow 3s ease infinite, neonGlow 2s ease-in-out infinite;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .header p {
+            font-size: 1.4rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .username-display {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #00ffff;
+            margin-bottom: 1rem;
+            font-family: 'Fira Code', monospace;
+            text-shadow: 0 0 15px rgba(0, 255, 255, 0.8);
+        }
+
+        .live-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            background: #00ff00;
+            border-radius: 50%;
+            margin-right: 8px;
+            animation: pulse 1s ease-in-out infinite;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 3rem;
+        }
+
+        .stat-card {
+            background: linear-gradient(45deg, rgba(0,0,0,0.8), rgba(255,0,255,0.1), rgba(0,255,255,0.1));
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 2.5rem;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5), inset 0 0 30px rgba(0, 255, 255, 0.2);
+            border: 2px solid;
+            border-image: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500) 1;
+            transition: all 0.5s ease;
+            animation: pulse 3s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500, #8a2be2);
+            background-size: 400% 400%;
+            animation: rainbow 4s ease infinite;
+            z-index: -1;
+            border-radius: 25px;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px) scale(1.05) rotate(2deg);
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.8), 0 0 100px rgba(0, 255, 255, 0.6);
+            animation: neonGlow 1s ease-in-out infinite;
+        }
+
+        .stat-icon {
+            font-size: 3.5rem;
+            margin-bottom: 1rem;
+            animation: float 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 10px currentColor);
+        }
+
+        .stat-number {
+            font-size: 3.5rem;
+            font-weight: 900;
+            background: linear-gradient(45deg, #ff00ff, #00ffff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            font-family: 'Orbitron', monospace;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .stat-label {
+            font-size: 1rem;
+            color: #00ff00;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-family: 'Fira Code', monospace;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .error-message {
+            background: linear-gradient(45deg, rgba(255, 0, 0, 0.8), rgba(139, 0, 0, 0.2));
+            border: 2px solid #ff0000;
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: center;
+            margin: 2rem 0;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .error-message h3 {
+            color: #ff0000;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 2rem;
+            margin-bottom: 3rem;
+        }
+
+        .chart-container {
+            background: linear-gradient(45deg, rgba(0,0,0,0.9), rgba(139,69,19,0.2), rgba(75,0,130,0.2));
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 2.5rem;
+            box-shadow: 0 0 40px rgba(255, 20, 147, 0.6), inset 0 0 40px rgba(0, 191, 255, 0.2);
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #ff1493, #00bfff, #ff4500) 1;
+            transition: all 0.5s ease;
+            animation: float 8s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .chart-title {
+            font-size: 1.8rem;
+            font-weight: 900;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            background: linear-gradient(45deg, #ff00ff, #00ff00, #ffff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: neonGlow 3s ease-in-out infinite;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.5);
+        }
+
+        .insight-card {
+            background: linear-gradient(135deg, #ff00ff, #00ffff, #ff4500, #8a2be2);
+            background-size: 300% 300%;
+            animation: rainbow 4s ease infinite;
+            color: white;
+            border-radius: 30px;
+            padding: 3rem;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.8), 0 0 100px rgba(0, 255, 255, 0.6);
+            margin-bottom: 3rem;
+            border: 3px solid #fff;
+            transform: perspective(1000px) rotateX(10deg);
+            animation: float 6s ease-in-out infinite, rainbow 4s ease infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .insight-card h3 {
+            font-size: 2rem;
+            margin-bottom: 1.5rem;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8);
+        }
+
+        .insight-card p {
+            font-size: 1.3rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            .dashboard-container {
+                padding: 1rem;
+                padding-top: 4rem;
+            }
+
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            }
+
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .repositories-section {
+            background: linear-gradient(45deg, rgba(0,0,0,0.9), rgba(139,0,139,0.2), rgba(0,206,209,0.2));
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            padding: 3rem;
+            box-shadow: 0 0 50px rgba(255, 20, 147, 0.7), inset 0 0 50px rgba(0, 255, 255, 0.2);
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #ff1493, #00ffff, #32cd32) 1;
+            margin-bottom: 3rem;
+            animation: float 10s ease-in-out infinite;
+        }
+
+        .section-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-align: center;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500, #32cd32);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: rainbow 4s ease infinite, neonGlow 3s ease-in-out infinite;
+            text-shadow: 0 0 30px rgba(255, 255, 255, 0.8);
+        }
+
+        .repo-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+
+        .repo-card {
+            background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(255,0,255,0.2), rgba(0,255,0,0.1));
+            border-radius: 20px;
+            padding: 2rem;
+            border: 2px solid;
+            border-image: linear-gradient(45deg, #ff00ff, #00ff00, #ff4500) 1;
+            transition: all 0.5s ease;
+            box-shadow: 0 0 20px rgba(255, 0, 255, 0.4);
+            animation: pulse 4s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .repo-card:hover {
+            transform: translateX(15px) scale(1.05) rotate(-2deg);
+            box-shadow: 0 0 40px rgba(255, 0, 255, 0.8), 0 0 80px rgba(0, 255, 0, 0.6);
+            animation: neonGlow 1s ease-in-out infinite;
+        }
+
+        .repo-name {
+            font-weight: 900;
+            background: linear-gradient(45deg, #00ff00, #ff00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 0.5rem;
+            font-size: 1.4rem;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .repo-description {
+            color: #00ffff;
+            font-size: 1rem;
+            margin-bottom: 1rem;
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.6);
+        }
+
+        .repo-stats {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.9rem;
+            color: #ffff00;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            text-shadow: 0 0 10px rgba(255, 255, 0, 0.6);
+        }
+    </style>
+</head>
+<body>
+    <div class="navigation">
+        <button class="back-button" onclick="goBackToSearch()">
+            ← Back to Search
+        </button>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner"></div>
+        <div class="loading-text" id="loadingText">🚀 FETCHING GITHUB DATA 🚀</div>
+        <div style="margin-top: 1rem; font-size: 1rem; color: #00ffff;">
+            <span class="live-indicator"></span><span id="loadingStatus">CONNECTING TO GITHUB API...</span>
+        </div>
+    </div>
+
+    <div class="dashboard-container hidden" id="dashboardContent">
+        <header class="header">
+            <h1>🚀 LIVE GITHUB DASHBOARD 🔥</h1>
+            <div class="username-display" id="usernameDisplay">@username</div>
+            <p><span class="live-indicator"></span>>>> REAL-TIME GITHUB API DATA <<<</p>
+        </header>
+
+        <div class="insight-card">
+            <h3>🔴 LIVE DATA STREAM</h3>
+            <p id="insightText">>>> FETCHING REAL-TIME STATS FROM GITHUB API <<<</p>
+        </div>
+
+        <div class="stats-grid" id="statsGrid">
+            <!-- Stats will be populated dynamically -->
+        </div>
+
+        <div class="charts-grid" id="chartsGrid">
+            <!-- Charts will be populated dynamically -->
+        </div>
+
+        <div class="repositories-section" id="repositoriesSection">
+            <h2 class="section-title">📁 Top Repositories</h2>
+            <div class="repo-grid" id="repoGrid">
+                <!-- Repositories will be populated dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Enhanced GitHub Dashboard with URL parameter support
+        class EnhancedGitHubDashboard {
+            constructor() {
+                this.username = this.getUsername();
+                this.apiBase = 'https://api.github.com';
+                this.repos = [];
+                this.commits = [];
+                this.user = null;
+                this.token = this.getStoredToken();
+            }
+
+            getStoredToken() {
+                return localStorage.getItem('github_access_token') || null;
+            }
+
+            setToken(token) {
+                if (token && token.trim()) {
+                    localStorage.setItem('github_access_token', token.trim());
+                    this.token = token.trim();
+                    return true;
+                }
+                return false;
+            }
+
+            getAuthHeaders() {
+                return this.token ? {
+                    'Authorization': `token ${this.token}`,
+                    'Accept': 'application/vnd.github.v3+json'
+                } : {
+                    'Accept': 'application/vnd.github.v3+json'
+                };
+            }
+
+            getUsername() {
+                const urlParams = new URLSearchParams(window.location.search);
+                return urlParams.get('username') || 'mirimad'; // Default fallback
+            }
+
+            async fetchData() {
+                try {
+                    // Update loading text with username
+                    document.getElementById('loadingText').textContent = `🚀 FETCHING ${this.username.toUpperCase()}'S DATA 🚀`;
+                    document.getElementById('loadingStatus').textContent = `ANALYZING ${this.username.toUpperCase()}...`;
+
+                    // Fetch user data first
+                    const userResponse = await fetch(`${this.apiBase}/users/${this.username}`, {
+                        headers: this.getAuthHeaders()
+                    });
+
+                    // Check for rate limit
+                    if (userResponse.status === 403) {
+                        const errorData = await userResponse.json();
+                        if (errorData.message && errorData.message.includes('rate limit')) {
+                            this.showRateLimitError();
+                            return false;
+                        }
+                    }
+
+                    if (!userResponse.ok) {
+                        if (userResponse.status === 404) {
+                            throw new Error(`User "${this.username}" not found on GitHub`);
+                        }
+                        if (userResponse.status === 401) {
+                            throw new Error(`Invalid GitHub token. Please check your Personal Access Token.`);
+                        }
+                        throw new Error(`Failed to fetch user data: ${userResponse.status}`);
+                    }
+
+                    this.user = await userResponse.json();
+
+                    // Fetch repositories with rate limit check
+                    const reposResponse = await fetch(`${this.apiBase}/users/${this.username}/repos?per_page=100&sort=updated`, {
+                        headers: this.getAuthHeaders()
+                    });
+
+                    if (reposResponse.status === 403) {
+                        const errorData = await reposResponse.json();
+                        if (errorData.message && errorData.message.includes('rate limit')) {
+                            this.showRateLimitError();
+                            return false;
+                        }
+                    }
+
+                    if (!reposResponse.ok) {
+                        throw new Error(`Failed to fetch repositories: ${reposResponse.status}`);
+                    }
+
+                    this.repos = await reposResponse.json();
+
+                    // Skip commit fetching to avoid further rate limiting
+                    // Just use repository count to estimate commits
+                    this.commits = [];
+                    console.log('Skipping commit fetching to avoid rate limits');
+
+                    return true;
+                } catch (error) {
+                    console.error('GitHub API Error:', error);
+                    this.showError(error.message);
+                    return false;
+                }
+            }
+
+            calculateStats() {
+                const totalRepos = this.user?.public_repos || this.repos.length;
+                // Estimate commits based on repositories (average 20 commits per repo)
+                const estimatedCommits = Math.max(totalRepos * 20, 100);
+
+                const publicRepos = this.repos.filter(repo => !repo.private).length;
+                // Stars come from each repository's stargazers_count property
+                const totalStars = this.repos.reduce((sum, repo) => sum + (repo.stargazers_count || 0), 0);
+                const followers = this.user?.followers || 0;
+                const following = this.user?.following || 0;
+
+                return {
+                    totalRepos: Math.max(totalRepos, this.repos.length),
+                    totalCommits: estimatedCommits,
+                    totalStars,
+                    followers,
+                    following,
+                    publicRepos
+                };
+            }
+
+            renderStats(stats) {
+                const statsGrid = document.getElementById('statsGrid');
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-icon">📂</div>
+                        <div class="stat-number">${stats.totalRepos}</div>
+                        <div class="stat-label">REPOSITORIES</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">💥</div>
+                        <div class="stat-number">${stats.totalCommits}+</div>
+                        <div class="stat-label">COMMITS (ESTIMATED)</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">⭐</div>
+                        <div class="stat-number">${stats.totalStars}</div>
+                        <div class="stat-label">TOTAL STARS</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon">👥</div>
+                        <div class="stat-number">${stats.followers}</div>
+                        <div class="stat-label">FOLLOWERS</div>
+                    </div>
+                `;
+            }
+
+            renderCharts() {
+                const chartsGrid = document.getElementById('chartsGrid');
+                chartsGrid.innerHTML = `
+                    <div class="chart-container">
+                        <h3 class="chart-title">🚀 REPOSITORY LANGUAGES</h3>
+                        <canvas id="languagesChart"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3 class="chart-title">📊 REPOSITORY STATS</h3>
+                        <canvas id="repoStatsChart"></canvas>
+                    </div>
+                `;
+
+                // Language distribution
+                const languages = {};
+                this.repos.forEach(repo => {
+                    if (repo.language) {
+                        languages[repo.language] = (languages[repo.language] || 0) + 1;
+                    }
+                });
+
+                const languageLabels = Object.keys(languages).slice(0, 6); // Top 6 languages
+                const languageData = Object.values(languages).slice(0, 6);
+
+                if (languageLabels.length > 0) {
+                    const languagesCtx = document.getElementById('languagesChart').getContext('2d');
+                    new Chart(languagesCtx, {
+                        type: 'doughnut',
+                        data: {
+                            labels: languageLabels,
+                            datasets: [{
+                                data: languageData,
+                                backgroundColor: ['#ff00ff', '#00ffff', '#ff4500', '#32cd32', '#ff1493', '#8a2be2'],
+                                borderWidth: 0
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: {
+                                    position: 'bottom',
+                                    labels: {
+                                        color: '#fff',
+                                        font: {
+                                            family: 'Orbitron'
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    });
+                }
+
+                // Repository stats
+                const repoStatsCtx = document.getElementById('repoStatsChart').getContext('2d');
+                const topRepos = this.repos
+                    .sort((a, b) => b.stargazers_count - a.stargazers_count)
+                    .slice(0, 5);
+
+                new Chart(repoStatsCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: topRepos.map(repo => repo.name.length > 15 ? repo.name.substring(0, 15) + '...' : repo.name),
+                        datasets: [{
+                            label: 'Stars',
+                            data: topRepos.map(repo => repo.stargazers_count),
+                            backgroundColor: [
+                                'rgba(255, 0, 255, 0.8)',
+                                'rgba(0, 255, 255, 0.8)',
+                                'rgba(255, 69, 0, 0.8)',
+                                'rgba(50, 205, 50, 0.8)',
+                                'rgba(255, 20, 147, 0.8)'
+                            ],
+                            borderRadius: 8
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                display: false
+                            }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                grid: {
+                                    color: 'rgba(255, 255, 255, 0.2)'
+                                },
+                                ticks: {
+                                    color: '#fff',
+                                    font: {
+                                        family: 'Orbitron'
+                                    }
+                                }
+                            },
+                            x: {
+                                grid: {
+                                    display: false
+                                },
+                                ticks: {
+                                    color: '#fff',
+                                    font: {
+                                        family: 'Orbitron'
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            renderRepositories() {
+                const repoGrid = document.getElementById('repoGrid');
+                const topRepos = this.repos
+                    .sort((a, b) => b.stargazers_count - a.stargazers_count)
+                    .slice(0, 6);
+
+                repoGrid.innerHTML = topRepos.map(repo => `
+                    <div class="repo-card">
+                        <div class="repo-name">${repo.name}</div>
+                        <div class="repo-description">
+                            ${repo.description || 'No description available'}
+                        </div>
+                        <div class="repo-stats">
+                            <span>⭐ ${repo.stargazers_count}</span>
+                            <span>🍴 ${repo.forks_count}</span>
+                            <span>${repo.language || 'Unknown'}</span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            showRateLimitError() {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.remove('hidden');
+
+                const statsGrid = document.getElementById('statsGrid');
+                statsGrid.innerHTML = `
+                    <div class="error-message">
+                        <h3>⚠️ GITHUB API RATE LIMIT EXCEEDED</h3>
+                        <p><strong>Rate limit: ${this.token ? '5000' : '60'} requests/hour ${this.token ? '(Authenticated)' : '(Unauthenticated)'}</strong></p>
+
+                        <div style="margin: 2rem 0; padding: 1.5rem; background: rgba(0,0,0,0.8); border-radius: 15px; border: 2px solid #00ffff;">
+                            <h4 style="color: #00ff00; margin-bottom: 1rem;">🚀 QUICK FIX - Add GitHub Token:</h4>
+                            <div style="display: flex; flex-direction: column; gap: 1rem; align-items: center;">
+                                <input type="password" id="tokenInput" placeholder="Paste your GitHub Personal Access Token here"
+                                       style="width: 100%; max-width: 400px; padding: 1rem; border-radius: 10px; border: 2px solid #00ffff; background: rgba(0,0,0,0.9); color: #00ffff; font-family: 'Fira Code', monospace;">
+                                <button onclick="setTokenAndRetry()" style="padding: 1rem 2rem; background: linear-gradient(45deg, #00ff00, #00ffff); border: none; border-radius: 10px; color: white; font-weight: bold; cursor: pointer; text-transform: uppercase;">
+                                    🚀 Set Token & Retry
+                                </button>
+                            </div>
+                            <div style="text-align: left; margin-top: 1rem; font-size: 0.8rem; color: #ffff00;">
+                                <p><strong>How to get token:</strong></p>
+                                <ol style="margin-left: 1rem; margin-top: 0.5rem;">
+                                    <li>Go to GitHub.com → Settings → Developer settings → Personal access tokens</li>
+                                    <li>Generate new token (classic) → Select "public_repo" scope</li>
+                                    <li>Copy token and paste above</li>
+                                </ol>
+                            </div>
+                        </div>
+
+                        <button onclick="goBackToSearch()" style="margin-top: 1rem; padding: 1rem 2rem; background: linear-gradient(45deg, #ff00ff, #00ffff); border: none; border-radius: 10px; color: white; font-weight: bold; cursor: pointer;">
+                            Try Different User Later
+                        </button>
+                    </div>
+                `;
+
+                // Show demo data
+                this.showDemoData();
+            }
+
+            showDemoData() {
+                // Add demo stats below the error message
+                const chartsGrid = document.getElementById('chartsGrid');
+                chartsGrid.innerHTML = `
+                    <div class="chart-container">
+                        <h3 class="chart-title">📊 DEMO MODE - RATE LIMITED</h3>
+                        <div style="text-align: center; color: #00ffff; font-size: 1.2rem; font-family: 'Fira Code', monospace;">
+                            <p>🚫 Cannot fetch real data due to rate limit</p>
+                            <p style="margin-top: 1rem; color: #ffff00;">Try again in 1 hour or use authentication</p>
+                        </div>
+                    </div>
+                    <div class="chart-container">
+                        <h3 class="chart-title">💡 AUTHENTICATION SETUP</h3>
+                        <div style="text-align: left; color: #00ff00; font-size: 0.9rem; font-family: 'Fira Code', monospace;">
+                            <p><strong>For production use:</strong></p>
+                            <ol style="margin: 1rem 0; margin-left: 1.5rem;">
+                                <li>Create GitHub Personal Access Token</li>
+                                <li>Add Authorization header to requests</li>
+                                <li>Get 5,000 requests/hour instead of 60</li>
+                            </ol>
+                        </div>
+                    </div>
+                `;
+            }
+
+            showError(message) {
+                document.getElementById('loadingOverlay').classList.add('hidden');
+                document.getElementById('dashboardContent').classList.remove('hidden');
+
+                const statsGrid = document.getElementById('statsGrid');
+                statsGrid.innerHTML = `
+                    <div class="error-message">
+                        <h3>❌ ERROR LOADING DATA</h3>
+                        <p>${message}</p>
+                        <p style="margin-top: 1rem; color: #00ffff;">Please check the username and try again.</p>
+                        <button onclick="goBackToSearch()" style="margin-top: 1rem; padding: 1rem 2rem; background: linear-gradient(45deg, #ff00ff, #00ffff); border: none; border-radius: 10px; color: white; font-weight: bold; cursor: pointer;">
+                            Try Another Username
+                        </button>
+                    </div>
+                `;
+            }
+
+            async init() {
+                // Update username display
+                document.getElementById('usernameDisplay').textContent = `@${this.username}`;
+                document.getElementById('insightText').textContent = `>>> ANALYZING ${this.username.toUpperCase()}'S GITHUB PROFILE <<<`;
+
+                // Add authentication status to header
+                const authStatus = this.token ?
+                    '<span style="color: #00ff00;">🔑 AUTHENTICATED (5000/hr)</span>' :
+                    '<span style="color: #ffff00;">⚠️ UNAUTHENTICATED (60/hr)</span>';
+                document.getElementById('insightText').innerHTML = `>>> ANALYZING ${this.username.toUpperCase()}'S GITHUB PROFILE <<< ${authStatus}`;
+
+                // Simulate loading time
+                await new Promise(resolve => setTimeout(resolve, 2000));
+
+                const success = await this.fetchData();
+
+                if (success && this.repos.length >= 0) {
+                    const stats = this.calculateStats();
+
+                    document.getElementById('loadingOverlay').classList.add('hidden');
+                    document.getElementById('dashboardContent').classList.remove('hidden');
+
+                    this.renderStats(stats);
+                    this.renderCharts();
+                    this.renderRepositories();
+                }
+            }
+        }
+
+        // Global functions
+        function goBackToSearch() {
+            window.location.href = 'index.html';
+        }
+
+        function setTokenAndRetry() {
+            const tokenInput = document.getElementById('tokenInput');
+            const token = tokenInput.value.trim();
+
+            if (!token) {
+                alert('Please enter a GitHub Personal Access Token');
+                return;
+            }
+
+            if (dashboard.setToken(token)) {
+                // Show success message and reload
+                tokenInput.style.border = '2px solid #00ff00';
+                tokenInput.value = '';
+                tokenInput.placeholder = 'Token saved! Reloading...';
+
+                setTimeout(() => {
+                    window.location.reload();
+                }, 1500);
+            } else {
+                alert('Invalid token format');
+            }
+        }
+
+        // Initialize dashboard
+        const dashboard = new EnhancedGitHubDashboard();
+        dashboard.init();
+    </script>
+</body>
+</html>

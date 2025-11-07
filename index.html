@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🔍 GitHub Explorer - Search & Analyze</title>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        @keyframes neonGlow {
+            0%, 100% { filter: drop-shadow(0 0 5px #ff00ff) drop-shadow(0 0 10px #ff00ff) drop-shadow(0 0 15px #ff00ff); }
+            50% { filter: drop-shadow(0 0 10px #00ffff) drop-shadow(0 0 20px #00ffff) drop-shadow(0 0 30px #00ffff); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes rainbow {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-20px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        body {
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(-45deg, #ff00ff, #00ffff, #ff4500, #8a2be2, #00ff00, #ff1493);
+            background-size: 400% 400%;
+            animation: rainbow 8s ease infinite;
+            min-height: 100vh;
+            color: #fff;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 4rem;
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .header h1 {
+            font-size: 4rem;
+            font-weight: 900;
+            margin-bottom: 1rem;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500, #8a2be2);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: rainbow 3s ease infinite, neonGlow 2s ease-in-out infinite;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+        }
+
+        .header p {
+            font-size: 1.4rem;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            color: #00ff00;
+            text-shadow: 0 0 10px #00ff00;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        .search-section {
+            background: linear-gradient(45deg, rgba(0,0,0,0.9), rgba(255,0,255,0.1), rgba(0,255,255,0.1));
+            backdrop-filter: blur(15px);
+            border-radius: 30px;
+            padding: 3rem;
+            text-align: center;
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.7), inset 0 0 50px rgba(0, 255, 255, 0.2);
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500) 1;
+            margin-bottom: 3rem;
+            animation: float 8s ease-in-out infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .search-section::before {
+            content: '';
+            position: absolute;
+            top: -2px;
+            left: -2px;
+            right: -2px;
+            bottom: -2px;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500, #8a2be2);
+            background-size: 400% 400%;
+            animation: rainbow 4s ease infinite;
+            z-index: -1;
+            border-radius: 30px;
+        }
+
+        .search-title {
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 2rem;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: rainbow 3s ease infinite;
+        }
+
+        .search-form {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .input-group {
+            width: 100%;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 1.5rem 2rem;
+            font-size: 1.2rem;
+            font-family: 'Fira Code', monospace;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ffff;
+            border-radius: 20px;
+            color: #00ffff;
+            text-align: center;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 20px rgba(0, 255, 255, 0.3);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: #ff00ff;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.6);
+            color: #ff00ff;
+            transform: scale(1.02);
+        }
+
+        .search-input::placeholder {
+            color: rgba(0, 255, 255, 0.6);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .search-button {
+            padding: 1.5rem 3rem;
+            font-size: 1.3rem;
+            font-weight: 900;
+            font-family: 'Orbitron', monospace;
+            background: linear-gradient(45deg, #ff00ff, #00ffff, #ff4500);
+            background-size: 300% 300%;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px rgba(255, 0, 255, 0.5);
+            animation: rainbow 3s ease infinite;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .search-button::before {
+            content: '🚀';
+            position: absolute;
+            left: 1rem;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 1.5rem;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        .search-button:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 0 50px rgba(255, 0, 255, 0.8);
+            animation: neonGlow 1s ease-in-out infinite, rainbow 3s ease infinite;
+        }
+
+        .search-button:active {
+            transform: translateY(0) scale(0.98);
+        }
+
+        .search-history {
+            background: linear-gradient(45deg, rgba(0,0,0,0.8), rgba(138,43,226,0.2), rgba(255,69,0,0.2));
+            backdrop-filter: blur(15px);
+            border-radius: 25px;
+            padding: 2.5rem;
+            box-shadow: 0 0 40px rgba(138, 43, 226, 0.6), inset 0 0 40px rgba(255, 69, 0, 0.2);
+            border: 3px solid;
+            border-image: linear-gradient(45deg, #8a2be2, #ff4500, #00ff00) 1;
+            animation: float 10s ease-in-out infinite;
+        }
+
+        .history-title {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 2rem;
+            text-align: center;
+            background: linear-gradient(45deg, #8a2be2, #ff4500, #00ff00);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            animation: neonGlow 3s ease-in-out infinite;
+        }
+
+        .history-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1rem;
+        }
+
+        .history-item {
+            background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(255,0,255,0.2), rgba(0,255,255,0.1));
+            border-radius: 15px;
+            padding: 1.5rem;
+            border: 2px solid;
+            border-image: linear-gradient(45deg, #ff00ff, #00ffff) 1;
+            transition: all 0.5s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+            animation: slideIn 0.5s ease;
+        }
+
+        .history-item:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 0 25px rgba(255, 0, 255, 0.6);
+            animation: neonGlow 1s ease-in-out infinite;
+        }
+
+        .history-item::before {
+            content: '👤';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            font-size: 1.2rem;
+            animation: float 4s ease-in-out infinite;
+        }
+
+        .username {
+            font-size: 1.3rem;
+            font-weight: 800;
+            color: #00ffff;
+            margin-bottom: 0.5rem;
+            font-family: 'Fira Code', monospace;
+            text-shadow: 0 0 10px rgba(0, 255, 255, 0.6);
+        }
+
+        .search-time {
+            font-size: 0.9rem;
+            color: #ffff00;
+            font-weight: 600;
+            font-family: 'Fira Code', monospace;
+            opacity: 0.8;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #00ffff;
+            font-size: 1.2rem;
+            font-family: 'Fira Code', monospace;
+            opacity: 0.7;
+            margin: 2rem 0;
+        }
+
+        .clear-history {
+            background: linear-gradient(45deg, #ff0000, #ff4500);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0.8rem 1.5rem;
+            font-size: 0.9rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Orbitron', monospace;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 1rem;
+        }
+
+        .clear-history:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.6);
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+
+            .header h1 {
+                font-size: 2.5rem;
+            }
+
+            .search-form {
+                max-width: 100%;
+            }
+
+            .history-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .demo-notice {
+            background: linear-gradient(45deg, rgba(255, 165, 0, 0.2), rgba(255, 0, 0, 0.1));
+            border: 2px solid #ffa500;
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            animation: pulse 3s ease-in-out infinite;
+        }
+
+        .demo-notice h3 {
+            color: #ffa500;
+            margin-bottom: 0.5rem;
+            font-size: 1.3rem;
+            text-transform: uppercase;
+        }
+
+        .demo-notice p {
+            color: #ffff00;
+            font-size: 1rem;
+            font-family: 'Fira Code', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🔍 GitHub Explorer</h1>
+            <p>>>> Search & Analyze GitHub Profiles <<<</p>
+        </header>
+
+        <div class="search-section">
+            <h2 class="search-title">🚀 Enter GitHub Username</h2>
+            <form class="search-form" id="searchForm">
+                <div class="input-group">
+                    <input
+                        type="text"
+                        class="search-input"
+                        id="usernameInput"
+                        placeholder="Enter GitHub Username"
+                        required
+                        autocomplete="off"
+                    >
+                </div>
+                <button type="submit" class="search-button">
+                    Analyze Profile
+                </button>
+            </form>
+        </div>
+
+        <div class="search-history">
+            <h2 class="history-title">📋 Search History</h2>
+            <div class="history-list" id="historyList">
+                <!-- History items will be populated here -->
+            </div>
+            <div style="text-align: center;">
+                <button class="clear-history" id="clearHistoryBtn" onclick="clearHistory()">
+                    🗑️ Clear History
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // GitHub Explorer functionality
+        class GitHubExplorer {
+            constructor() {
+                this.storageKey = 'github_search_history';
+                this.init();
+            }
+
+            init() {
+                this.loadSearchHistory();
+                this.setupEventListeners();
+            }
+
+            setupEventListeners() {
+                const searchForm = document.getElementById('searchForm');
+                const usernameInput = document.getElementById('usernameInput');
+
+                searchForm.addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    const username = usernameInput.value.trim();
+                    if (username) {
+                        this.searchUser(username);
+                    }
+                });
+
+                // Enter key support
+                usernameInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        searchForm.dispatchEvent(new Event('submit'));
+                    }
+                });
+            }
+
+            searchUser(username) {
+                // Save to search history
+                this.saveToHistory(username);
+
+                // Redirect to dashboard with username parameter
+                const dashboardUrl = `dashboard.html?username=${encodeURIComponent(username)}`;
+                window.location.href = dashboardUrl;
+            }
+
+            saveToHistory(username) {
+                const history = this.getSearchHistory();
+
+                // Remove existing entry if it exists (to avoid duplicates)
+                const filteredHistory = history.filter(item =>
+                    item.username.toLowerCase() !== username.toLowerCase()
+                );
+
+                // Add new entry at the beginning
+                const newEntry = {
+                    username: username,
+                    searchTime: new Date().toISOString(),
+                    displayTime: new Date().toLocaleString()
+                };
+
+                filteredHistory.unshift(newEntry);
+
+                // Keep only the last 10 searches
+                const limitedHistory = filteredHistory.slice(0, 10);
+
+                // Save to localStorage
+                localStorage.setItem(this.storageKey, JSON.stringify(limitedHistory));
+
+                // Update display
+                this.displaySearchHistory(limitedHistory);
+            }
+
+            getSearchHistory() {
+                const stored = localStorage.getItem(this.storageKey);
+                return stored ? JSON.parse(stored) : [];
+            }
+
+            loadSearchHistory() {
+                const history = this.getSearchHistory();
+                this.displaySearchHistory(history);
+            }
+
+            displaySearchHistory(history) {
+                const historyList = document.getElementById('historyList');
+
+                if (history.length === 0) {
+                    historyList.innerHTML = '<div class="empty-state">No search history yet. Start by searching for a GitHub username!</div>';
+                    return;
+                }
+
+                historyList.innerHTML = history.map((item, index) => `
+                    <div class="history-item" onclick="searchFromHistory('${item.username}')" style="animation-delay: ${index * 0.1}s">
+                        <div class="username">${item.username}</div>
+                        <div class="search-time">Searched: ${item.displayTime}</div>
+                    </div>
+                `).join('');
+            }
+
+            clearHistory() {
+                localStorage.removeItem(this.storageKey);
+                this.displaySearchHistory([]);
+            }
+        }
+
+        // Global functions for HTML onclick handlers
+        function searchFromHistory(username) {
+            const explorer = new GitHubExplorer();
+            explorer.searchUser(username);
+        }
+
+        function clearHistory() {
+            const explorer = new GitHubExplorer();
+            explorer.clearHistory();
+        }
+
+        // Initialize the application
+        const explorer = new GitHubExplorer();
+
+        // Add some visual feedback for interactions
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('usernameInput');
+            const searchButton = document.querySelector('.search-button');
+
+            searchInput.addEventListener('input', function() {
+                if (this.value.trim()) {
+                    searchButton.style.transform = 'scale(1.02)';
+                    searchButton.style.boxShadow = '0 0 40px rgba(255, 0, 255, 0.7)';
+                } else {
+                    searchButton.style.transform = '';
+                    searchButton.style.boxShadow = '0 0 30px rgba(255, 0, 255, 0.5)';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
